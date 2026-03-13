@@ -1,0 +1,1015 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hardware Store + 3PF — Capabilities Document</title>
+    <style>
+        :root {
+            --telus-purple: #4B286D;
+            --koodo-green: #00A04B;
+            --logistics-blue: #0369a1;
+            --ops-orange: #c2410c;
+            --accent: #6EC6CA;
+            --bg: #F5F6FA;
+            --card: #FFFFFF;
+            --border: #E2E6EF;
+            --text: #1A1A2E;
+            --muted: #6B7280;
+            --p0: #EF4444;
+            --p1: #F59E0B;
+            --p2: #3B82F6;
+            --p3: #10B981;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        .header {
+            background: linear-gradient(135deg, #4B286D 0%, #2D1B4E 55%, #00A04B 100%);
+            color: white;
+            padding: 26px 36px 20px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .header-left h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.5px; }
+        .header-left p { font-size: 0.87rem; opacity: 0.82; margin-top: 4px; }
+        .header-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .badge { padding: 4px 12px; border-radius: 20px; font-size: 0.73rem; font-weight: 600; }
+        .badge-koodo { background: #00A04B; color: white; }
+        .badge-telus { background: #6EC6CA; color: #1A1A2E; }
+        .badge-phase { background: rgba(255,255,255,0.18); color: white; border: 1px solid rgba(255,255,255,0.35); }
+
+        .controls {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 13px 36px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+        }
+        .controls label { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-right: 3px; }
+        select, input[type="text"] {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 0.8rem;
+            color: var(--text);
+            background: white;
+            outline: none;
+            cursor: pointer;
+        }
+        select:focus, input:focus { border-color: #4B286D; }
+        .search-box { flex: 1; min-width: 180px; }
+        .btn-export {
+            margin-left: auto;
+            background: #4B286D;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 16px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-export:hover { background: #3a1f55; }
+
+        .stats-bar {
+            display: flex;
+            gap: 14px;
+            padding: 13px 36px;
+            background: white;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 9px 18px;
+            min-width: 85px;
+        }
+        .stat-num { font-size: 1.45rem; font-weight: 700; color: #4B286D; }
+        .stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 2px; text-align: center; }
+
+        .main { padding: 22px 36px; max-width: 1400px; margin: 0 auto; }
+
+        .initiative { margin-bottom: 30px; }
+        .initiative-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+            padding: 13px 20px;
+            background: white;
+            border-radius: 12px;
+            border-left: 5px solid #4B286D;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s;
+        }
+        .initiative-header:hover { background: #f9f9ff; }
+        .initiative-header[data-init="1.0"] { border-left-color: #4B286D; }
+        .initiative-header[data-init="1.1"] { border-left-color: #0369a1; }
+        .initiative-header[data-init="1.2"] { border-left-color: #00A04B; }
+        .initiative-header[data-init="1.3"] { border-left-color: #c2410c; }
+        .initiative-icon { font-size: 1.35rem; }
+        .initiative-title { font-size: 1rem; font-weight: 700; color: #4B286D; }
+        .initiative-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+        .initiative-meta { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .toggle-icon { font-size: 0.95rem; color: var(--muted); transition: transform 0.2s; }
+        .toggle-icon.open { transform: rotate(180deg); }
+
+        .caps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(370px, 1fr));
+            gap: 15px;
+        }
+
+        .cap-card {
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+            overflow: hidden;
+            transition: box-shadow 0.2s, transform 0.15s;
+        }
+        .cap-card:hover { box-shadow: 0 4px 16px rgba(75,40,109,0.12); transform: translateY(-2px); }
+
+        .cap-header {
+            padding: 13px 15px 9px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .cap-id {
+            font-size: 0.68rem;
+            font-weight: 700;
+            color: white;
+            background: #4B286D;
+            border-radius: 6px;
+            padding: 3px 8px;
+            white-space: nowrap;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+        .cap-id.init-1-1 { background: #0369a1; }
+        .cap-id.init-1-2 { background: #00A04B; }
+        .cap-id.init-1-3 { background: #c2410c; }
+        .cap-title-block { flex: 1; }
+        .cap-title { font-size: 0.92rem; font-weight: 700; color: var(--text); line-height: 1.3; }
+        .cap-category { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+        .priority-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+        .p0 { background: var(--p0); }
+        .p1 { background: var(--p1); }
+        .p2 { background: var(--p2); }
+        .p3 { background: var(--p3); }
+
+        .cap-body { padding: 11px 15px; }
+        .cap-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.55; margin-bottom: 9px; }
+        .user-story {
+            background: #F0F4FF;
+            border-left: 3px solid #4B286D;
+            border-radius: 0 6px 6px 0;
+            padding: 7px 11px;
+            font-size: 0.76rem;
+            color: #3a3a5c;
+            line-height: 1.5;
+            margin-bottom: 9px;
+            font-style: italic;
+        }
+        .cap-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+        .tag {
+            font-size: 0.66rem;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 10px;
+            border: 1px solid;
+        }
+        .tag-koodo { color: #00A04B; border-color: #00A04B; background: #f0fff6; }
+        .tag-telus { color: #4B286D; border-color: #4B286D; background: #f5f0ff; }
+        .tag-system { color: #0369a1; border-color: #0369a1; background: #f0f9ff; }
+        .tag-channel { color: #92400e; border-color: #d97706; background: #fffbeb; }
+
+        .cap-footer {
+            padding: 7px 15px 11px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .priority-badge {
+            font-size: 0.66rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 10px;
+        }
+        .priority-p0 { background: #FEE2E2; color: #B91C1C; }
+        .priority-p1 { background: #FEF3C7; color: #92400E; }
+        .priority-p2 { background: #DBEAFE; color: #1D4ED8; }
+        .priority-p3 { background: #D1FAE5; color: #065F46; }
+        .phase-badge {
+            font-size: 0.66rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 10px;
+            background: #F3F0FF;
+            color: #4B286D;
+        }
+        .expand-btn {
+            font-size: 0.7rem;
+            color: #4B286D;
+            cursor: pointer;
+            font-weight: 600;
+            margin-left: auto;
+            background: none;
+            border: none;
+            padding: 0;
+            text-decoration: underline;
+        }
+        .expand-btn:hover { color: #2D1B4E; }
+
+        .cap-details { display: none; padding: 0 15px 13px; border-top: 1px dashed var(--border); margin-top: 4px; }
+        .cap-details.open { display: block; }
+        .details-section { margin-top: 10px; }
+        .details-label { font-size: 0.7rem; font-weight: 700; color: #4B286D; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+        .details-list { list-style: none; padding: 0; }
+        .details-list li { font-size: 0.76rem; color: var(--muted); padding: 3px 0 3px 14px; position: relative; line-height: 1.45; }
+        .details-list li::before { content: '→'; position: absolute; left: 0; color: #4B286D; font-size: 0.68rem; }
+
+        .no-results { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 1rem; }
+
+        @media (max-width: 768px) {
+            .header, .controls, .stats-bar, .main { padding-left: 16px; padding-right: 16px; }
+            .caps-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-left">
+        <h1>🏪 Hardware Store + 3rd Party Financing</h1>
+        <p>Capabilities Document — Jira-Ready | Product & Engineering Assessment</p>
+        <div class="header-badges">
+            <span class="badge badge-koodo">Koodo</span>
+            <span class="badge badge-telus">TELUS</span>
+            <span class="badge badge-phase">1.0 — HW Store Foundation</span>
+            <span class="badge badge-phase">1.1 — Logistics</span>
+            <span class="badge badge-phase">1.2 — 3rd Party Financing</span>
+            <span class="badge badge-phase">1.3 — Post-Purchase & Ops</span>
+        </div>
+    </div>
+    <div style="text-align:right; opacity:0.8; font-size:0.76rem;">
+        <div>Program: Janus / Green Convergence</div>
+        <div style="margin-top:4px;">Status: Draft — Pending Assessment</div>
+        <div style="margin-top:4px;">Last Updated: 2026-03-12</div>
+    </div>
+</div>
+
+<div class="controls">
+    <label>Initiative:</label>
+    <select id="filterPhase" onchange="applyFilters()">
+        <option value="all">All Initiatives</option>
+        <option value="1.0">1.0 — HW Store Foundation</option>
+        <option value="1.1">1.1 — Logistics</option>
+        <option value="1.2">1.2 — 3rd Party Financing</option>
+        <option value="1.3">1.3 — Post-Purchase & Ops</option>
+    </select>
+    <label>Priority:</label>
+    <select id="filterPriority" onchange="applyFilters()">
+        <option value="all">All Priorities</option>
+        <option value="P0">P0 — Critical</option>
+        <option value="P1">P1 — High</option>
+        <option value="P2">P2 — Medium</option>
+    </select>
+    <label>Brand:</label>
+    <select id="filterBrand" onchange="applyFilters()">
+        <option value="all">Both Brands</option>
+        <option value="Koodo">Koodo</option>
+        <option value="TELUS">TELUS</option>
+    </select>
+    <label>Category:</label>
+    <select id="filterCategory" onchange="applyFilters()">
+        <option value="all">All Categories</option>
+        <option value="Catalog & Discovery">Catalog & Discovery</option>
+        <option value="Logistics & Fulfillment">Logistics & Fulfillment</option>
+        <option value="Financing Journey">Financing Journey</option>
+        <option value="System Integration">System Integration</option>
+        <option value="Post-Purchase">Post-Purchase</option>
+        <option value="Reporting & Ops">Reporting & Ops</option>
+    </select>
+    <input type="text" id="searchBox" class="search-box" placeholder="🔍 Search capabilities..." oninput="applyFilters()">
+    <button class="btn-export" onclick="exportMarkdown()">⬇ Export Markdown</button>
+</div>
+
+<div class="stats-bar" id="statsBar">
+    <div class="stat-card"><span class="stat-num" id="statTotal">18</span><span class="stat-label">Total Capabilities</span></div>
+    <div class="stat-card"><span class="stat-num" id="statVisible">18</span><span class="stat-label">Showing</span></div>
+    <div class="stat-card"><span class="stat-num" style="color:#EF4444" id="statP0">10</span><span class="stat-label">P0 Critical</span></div>
+    <div class="stat-card"><span class="stat-num" style="color:#F59E0B" id="statP1">5</span><span class="stat-label">P1 High</span></div>
+    <div class="stat-card"><span class="stat-num" style="color:#3B82F6" id="statP2">3</span><span class="stat-label">P2 Medium</span></div>
+    <div class="stat-card"><span class="stat-num" style="color:#00A04B">4</span><span class="stat-label">Initiatives</span></div>
+</div>
+
+<div class="main" id="mainContent"></div>
+
+<script>
+const capabilities = [
+    // ─── INITIATIVE 1.0 — HARDWARE STORE FOUNDATION ──────────────────────────
+    {
+        id: "HWS-CAP-001",
+        initiative: "1.0",
+        initiativeLabel: "Hardware Store Foundation",
+        title: "Mobility Product Catalog & Discovery (PLP)",
+        category: "Catalog & Discovery",
+        priority: "P0",
+        brands: ["Koodo", "TELUS"],
+        channels: ["Web", "Dealer", "Retailer", "TRL"],
+        desc: "Enable customers to browse, filter, and discover mobility devices (new and certified pre-owned) through a dedicated hardware store product listing page powered by the Resource Catalog.",
+        userStory: "As a customer, I want to browse available mobility devices with clear pricing and filtering options (new vs. certified pre-owned, brand, price range) so that I can find the right device for my needs.",
+        acceptanceCriteria: [
+            "Product Listing Page (PLP) displays mobility devices from Resource Catalog",
+            "Customers can filter by device condition: New vs. Certified Pre-Owned (CPO)",
+            "Filters available for brand, price range, and device compatibility",
+            "Retail pricing displayed (no finance pricing in initial slice)",
+            "Page is accessible via koodo.com hardware store URL",
+            "Resource Catalog API (API 679) integration for product data retrieval",
+            "SEO-optimized URL structure confirmed with SEO team"
+        ],
+        techReqs: ["Resource Catalog API (API 679)", "Frontend (koodo.com)", "Search/Filter Engine", "CDN / SEO URL Structure"],
+        dependencies: ["Resource Catalog onboarding complete", "Logistics API (HWS-CAP-003)", "URL structure SEO sign-off"],
+        openQuestions: ["Confirm URL structure with SEO team", "Define CPO eligibility rules for mobility devices", "Color variation work — can it start before Figma file is ready?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-002",
+        initiative: "1.0",
+        initiativeLabel: "Hardware Store Foundation",
+        title: "Device Product Detail Page (PDP)",
+        category: "Catalog & Discovery",
+        priority: "P0",
+        brands: ["Koodo", "TELUS"],
+        channels: ["Web", "Dealer", "Retailer", "TRL"],
+        desc: "Provide customers with a detailed device product page including specifications, pricing, available plans, and financing options so they can make an informed purchase decision.",
+        userStory: "As a customer, I want to view a detailed product page for a mobility device showing specs, all-in monthly pricing (device + plan), and available financing options so I can make an informed decision before purchasing.",
+        acceptanceCriteria: [
+            "PDP displays device specifications, images, and retail pricing",
+            "All-in monthly cost shown (device + plan combination)",
+            "Tab and 3PF financing options displayed (where applicable)",
+            "Device and service pricing clearly separated on page",
+            "Compatible plans surfaced on PDP",
+            "CPO devices flagged with condition details",
+            "PDP requirements reviewed by Koodo team, TELUS team, and Assisted Engagement"
+        ],
+        techReqs: ["Resource Catalog API", "Pricing Engine", "Frontend (koodo.com)", "Plan Catalog API"],
+        dependencies: ["HWS-CAP-001 (PLP)", "Plan Catalog", "Pricing Engine updates", "Design (low/mid/high fidelity)"],
+        openQuestions: ["How to show Tab vs. Glow pricing on same PDP?", "CPO device rules for financing eligibility", "PDP gap analysis — Koodo team and TELUS team review pending"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-003",
+        initiative: "1.0",
+        initiativeLabel: "Hardware Store Foundation",
+        title: "Mobility Service Plan Bundling & Presentation",
+        category: "Catalog & Discovery",
+        priority: "P0",
+        brands: ["Koodo", "TELUS"],
+        channels: ["Web", "Dealer", "Retailer", "TRL", "D2C"],
+        desc: "Enable customers to select a mobility service plan alongside a device purchase, with clear total cost of ownership displayed. Device and service pricing must be clearly separated to support billing simplification.",
+        userStory: "As a customer, I want to select a mobility device and a service plan together, seeing the total monthly cost (device + plan) clearly separated, so I understand exactly what I'll pay each month and to whom.",
+        acceptanceCriteria: [
+            "Customer can select device + plan in a single transaction",
+            "Total monthly cost = device payment + plan cost displayed",
+            "Device and service line items clearly separated in UI",
+            "Plan pricing floors enforced by merchandising rules",
+            "Compatible plans filtered based on device selection",
+            "Trifurcation pricing model supported (Premium / Mid-Tier / Value tiers)"
+        ],
+        techReqs: ["Plan Catalog API", "Pricing Engine", "Frontend", "Merchandising Rules Engine"],
+        dependencies: ["Pricing Engine updates", "Plan Catalog", "Merchandising configuration", "Trifurcation design decisions"],
+        openQuestions: ["How does trifurcation interact with 3PF pricing?", "Plan pricing floor enforcement rules per tier", "Which plan tier leads by default?"],
+        jiraType: "Capability"
+    },
+
+    // ─── INITIATIVE 1.1 — LOGISTICS ──────────────────────────────────────────
+    {
+        id: "HWS-CAP-004",
+        initiative: "1.1",
+        initiativeLabel: "Logistics",
+        title: "Resource Catalog Migration & Mobility Device Onboarding",
+        category: "Logistics & Fulfillment",
+        priority: "P0",
+        brands: ["Koodo", "TELUS"],
+        channels: ["Web", "Dealer", "Retailer"],
+        desc: "Migrate mobility hardware product data from the legacy FIFA catalog to the new Resource Catalog to enable scalable device onboarding. New devices should be onboardable in days, not the current 6–8 weeks required by FIFA.",
+        userStory: "As a product manager, I want mobility devices managed through the new Resource Catalog so that we can onboard new devices quickly and scale the hardware store without the 6–8 week FIFA catalog bottleneck.",
+        acceptanceCriteria: [
+            "Mobility devices onboarded to Resource Catalog (not FIFA catalog)",
+            "Device data retrievable via Resource Catalog API (API 679)",
+            "New device onboarding SLA reduced from 6–8 weeks to target SLA",
+            "Smart Home existing hardware migration path defined (dual-path or full migration)",
+            "Resource Catalog in CIO assessment — assessment complete before development"
+        ],
+        techReqs: ["Resource Catalog (new)", "FIFA Catalog (legacy — migration path)", "API 679"],
+        dependencies: ["CIO assessment of Resource Catalog", "Smart Home hardware migration decision", "SAP material code for Glow financing amount"],
+        openQuestions: ["Dual-path vs. full migration for Smart Home hardware?", "Resource Catalog CIO assessment timeline?", "Which teams own Resource Catalog onboarding?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-005",
+        initiative: "1.1",
+        initiativeLabel: "Logistics",
+        title: "Logistics FMO API Integration & Fulfillment",
+        category: "Logistics & Fulfillment",
+        priority: "P0",
+        brands: ["Koodo", "TELUS"],
+        channels: ["Web", "Dealer", "Retailer", "TRL"],
+        desc: "Integrate with the new Logistics FMO API to enable device shipment, fulfillment, and order tracking for mobility hardware purchases. Replace the legacy FIFA-based fulfillment path to support the green architecture target.",
+        userStory: "As a customer, I want my device order to be fulfilled and shipped reliably through the new logistics system so that I receive my device on time with accurate tracking information.",
+        acceptanceCriteria: [
+            "Logistics FMO API integrated for device shipment and fulfillment",
+            "Order fulfillment triggered on order submission",
+            "Shipment tracking available post-order",
+            "Fulfillment works for both retail (in-store pickup) and delivery channels",
+            "Resourcing conflict with Beluga resolved — minimization path confirmed",
+            "Legacy FIFA fulfillment path deprecated for mobility"
+        ],
+        techReqs: ["Logistics FMO API", "SAP Integration", "Order Management System", "Fulfillment / Shipping Partner"],
+        dependencies: ["Beluga resourcing conflict resolution", "SAP integration updates", "Resource Catalog (HWS-CAP-004)"],
+        openQuestions: ["Beluga resourcing conflict — minimization path confirmed?", "In-store pickup vs. delivery fulfillment scope for thin slice?", "Logistics API assessment timeline?"],
+        jiraType: "Capability"
+    },
+
+    // ─── INITIATIVE 1.2 — 3RD PARTY FINANCING ────────────────────────────────
+    {
+        id: "HWS-CAP-006",
+        initiative: "1.2",
+        initiativeLabel: "3rd Party Financing",
+        title: "Combined Credit Check & Financing Qualification (GLOW)",
+        category: "Financing Journey",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Web", "Dealer", "Retailer", "TRL"],
+        desc: "Enable a single, combined credit check that satisfies both Koodo's standard credit check and the 3rd party financing partner (GLOW) requirements, so customers do not need to undergo two separate credit assessments.",
+        userStory: "As a customer choosing 3rd party financing, I want a single combined credit check so I don't have to go through two separate credit assessments, and I want to know upfront whether it's a soft or hard check so I understand the impact on my credit profile.",
+        acceptanceCriteria: [
+            "Single combined credit check for Koodo + GLOW 3PF",
+            "Customer informed of soft vs. hard credit check impact before check runs",
+            "3PF option presented immediately after credit check completion",
+            "4-tier approval structure supported: Prime (700+), Flex (620-699), Access (580-619), Fresh Start (<580)",
+            "90–95% approval rate target via GLOW partnership",
+            "If customer completed GLOW credit check previously, do not re-run (follow credit validity rules)",
+            "For AAL: if existing Koodo Tab, run partner credit check if required by GLOW",
+            "For renewals: allow customer to switch from Tab to 3PF financing option"
+        ],
+        techReqs: ["GLOW API (credit check)", "Koodo MSS (sales system)", "Credit Bureau Integration"],
+        dependencies: ["GLOW partnership agreement finalized", "Credit bureau API", "MSS updates"],
+        openQuestions: ["Exact combined credit check flow with GLOW — who owns which step?", "Credit check validity window (how long is a GLOW check valid?)", "What happens if customer is declined by all 4 tiers?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-007",
+        initiative: "1.2",
+        initiativeLabel: "3rd Party Financing",
+        title: "3PF Option Selection & Financing Offer Presentation",
+        category: "Financing Journey",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Web", "Dealer", "Retailer", "TRL", "D2C"],
+        desc: "Allow customers and sales reps to select the 3rd party financing option early in the purchase journey (ideally post-credit check), with the system journey adapting to show GLOW financing offers instead of standard Tab offers.",
+        userStory: "As a sales rep, I want to select the 3PF option early in the journey (post credit check) so the system guides the customer through the correct financing flow and shows GLOW financing offers instead of Tab offers, with all-in monthly pricing clearly displayed.",
+        acceptanceCriteria: [
+            "3PF option selectable immediately after credit check",
+            "System journey adapts based on financing selection (Tab vs. 3PF)",
+            "Catalog presents GLOW financing offers when 3PF selected",
+            "36-month and 48-month financing terms available",
+            "Merchandising controls which option leads (Tab vs. Glow) based on margin goals",
+            "STIM/bonuses applicable to Glow offers to keep competitive",
+            "All-in monthly price (plan + device) shown for all financing options without digging into details",
+            "Customer can also choose to buy outright"
+        ],
+        techReqs: ["Koodo MSS", "Pricing Engine", "GLOW API", "Merchandising Rules Engine", "Frontend"],
+        dependencies: ["HWS-CAP-006 (Credit Check)", "GLOW API integration", "Pricing Engine updates"],
+        openQuestions: ["How to display Tab vs. Glow side-by-side on same screen?", "Which option leads by default — business decision needed from merchandising?", "GLOW branding vs. TELUS/Koodo branding in the flow?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-008",
+        initiative: "1.2",
+        initiativeLabel: "3rd Party Financing",
+        title: "Dynamic Pricing Configuration & Cost Transparency",
+        category: "Financing Journey",
+        priority: "P1",
+        brands: ["Koodo"],
+        channels: ["Web", "TRL", "Dealer", "Retailer", "D2C"],
+        desc: "Enable customers to dynamically adjust down payment and financing term, with real-time monthly payment recalculation. Clearly separate 'Due Today' from 'Financed' amounts to prevent cart abandonment and build trust.",
+        userStory: "As a customer, I can dynamically adjust my down payment and term (36 vs 48 months) and watch my monthly payment update in real-time. I know exactly what fees (SIM, shipping) are due today vs. financed, so I have no surprises at checkout.",
+        acceptanceCriteria: [
+            "Dynamic slider for down payment adjustment",
+            "Toggle between 36-month and 48-month financing terms",
+            "Monthly payment recalculates instantly on any change (no latency)",
+            "Itemized summary: 'Due Today' vs. 'Financed' clearly labeled",
+            "Credit limit gap handled: if partial approval, mandatory down payment shown and slider locked at minimum",
+            "No hidden fees — total cost of ownership transparent",
+            "CPO devices included in configuration rules",
+            "Connection fee and taxes clearly itemized (financeable vs. upfront — pending legal ruling)"
+        ],
+        techReqs: ["Pricing Engine (real-time recalculation)", "GLOW API (credit limit)", "Web Checkout", "Frontend"],
+        dependencies: ["GLOW credit limit API", "Product rules for financeable fees", "Pricing Engine real-time capability"],
+        openQuestions: ["Can taxes legally be financed in Canada? (Hard ruling needed from Finance/Legal)", "Which fees are financeable vs. must be paid upfront?", "Why is dynamic pricing only web and retail — should it extend to all channels?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-009",
+        initiative: "1.2",
+        initiativeLabel: "3rd Party Financing",
+        title: "3PF Registration & GLOW Partner Integration",
+        category: "System Integration",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL", "Web"],
+        desc: "Integrate with GLOW (3rd party financing partner) to enable customer registration for financing, pre-populate customer and device details, support payment method setup, and block order submission until registration is complete.",
+        userStory: "As a customer, I want to register for 3rd party financing on my personal device or securely on the sales rep's terminal, with my details and device information pre-populated, so I don't have to re-enter information already provided.",
+        acceptanceCriteria: [
+            "Customer can register for GLOW financing on personal device or rep terminal",
+            "Registration initiated via QR code or SMS (method to be confirmed)",
+            "Pre-populate on GLOW portal: customer details, device brand/model/description, device cost, IMEI",
+            "Credit/debit card accepted for any down payment to GLOW",
+            "Order submission blocked until GLOW registration successfully completed",
+            "System indicator confirms registration completion to Koodo sales system",
+            "GLOW financing data transmitted to Koodo MSS: downpayment, monthly dues, registered payment method",
+            "No maximum device cost for financing (confirmed)"
+        ],
+        techReqs: ["GLOW API (registration, data transmission)", "Koodo MSS", "QR/SMS gateway", "Frontend"],
+        dependencies: ["GLOW partnership & API specifications", "MSS integration", "IMEI data availability at point of sale"],
+        openQuestions: ["QR code vs. SMS for registration initiation — GLOW to confirm?", "Is GLOW payment setup done in GLOW platform (not Koodo)?", "How will registration be initiated — confirm with GLOW?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-010",
+        initiative: "1.2",
+        initiativeLabel: "3rd Party Financing",
+        title: "External Device Financing Indicator & Order Tagging",
+        category: "System Integration",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL", "Web"],
+        desc: "Tag transactions as 3rd party device financing in the sales system so the system correctly reflects that device cost is paid by GLOW (not Koodo), accurately displays amounts due today vs. monthly, and passes the indicator to compensation systems.",
+        userStory: "As a sales rep, I want the transaction tagged as a 3PF transaction so the system knows the device cost is paid by GLOW, and the order summary accurately shows $0 device payment today with correct Koodo-only monthly amounts.",
+        acceptanceCriteria: [
+            "Transaction tagged as 3PF (new Tab type or dedicated indicator — to be confirmed)",
+            "Total device cost still displayed in order summary",
+            "Due Today: no device payment collected by Koodo ($0 device upfront)",
+            "Due Monthly: Koodo plan only; GLOW collects device payment separately",
+            "External financing indicator passed to FLP compensation reports",
+            "Sales rep can select device from inventory and activate SIM regardless of GLOW offer setup",
+            "New SAP material code created to capture GLOW financing amount and reduce upfront price at checkout"
+        ],
+        techReqs: ["Koodo MSS", "SAP (new material code)", "Compensation System (FLP)", "Order Management"],
+        dependencies: ["SAP material code creation", "MSS order flow updates", "FLP compensation system updates"],
+        openQuestions: ["New Tab type vs. other tagging mechanism — which approach?", "How does SAP reduce upfront price to customer at checkout?", "Confirm if there is a max device cost — confirmed: No max amount"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-011",
+        initiative: "1.2",
+        initiativeLabel: "3rd Party Financing",
+        title: "Customer Service Agreement (CSAg) with Financing Summary",
+        category: "Financing Journey",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL", "Web"],
+        desc: "Update the Customer Service Agreement to include a detailed summary of the 3PF financing option selected, financed amount, monthly payment to GLOW, and Koodo monthly dues. Ensure digital signature covers both Koodo CSAg and GLOW's agreement.",
+        userStory: "As a customer, I want my service agreement to include a full summary of my financing arrangement (financed amount, monthly GLOW payment, Koodo dues) so I have a complete, legally clear record of my transaction.",
+        acceptanceCriteria: [
+            "CSAg includes: financing option selected, financed amount, monthly GLOW payment, Koodo monthly dues",
+            "Both Koodo CSAg and GLOW partner agreement signed digitally",
+            "GLOW agreement follows GLOW's signing policies",
+            "Financing summary clearly itemized in agreement",
+            "Legal review completed on financing disclosure requirements in Canada",
+            "Koodo monthly dues still displayed alongside GLOW financing details"
+        ],
+        techReqs: ["CSAg System", "Digital Signature Platform", "GLOW Agreement Integration"],
+        dependencies: ["Legal team sign-off on disclosure requirements", "GLOW agreement template", "CSAg system updates"],
+        openQuestions: ["Does Koodo need to stipulate financing conditions in CSAg or only in GLOW's agreement? (Legal TBD)", "Confirm with legal team — financing disclosure requirements in Canada"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-012",
+        initiative: "1.2",
+        initiativeLabel: "3rd Party Financing",
+        title: "Extended Device Protection for Financed Devices",
+        category: "Financing Journey",
+        priority: "P2",
+        brands: ["Koodo"],
+        channels: ["Web", "TRL", "Dealer", "Retailer", "D2C"],
+        desc: "Offer device protection (Device Care / AppleCare) prominently to customers financing a device over 36–48 months, reducing the risk of customers being stuck paying for a broken phone for years.",
+        userStory: "As a customer financing a device over 36–48 months, I am offered device protection so I am not stuck paying for a broken phone for years while still owing money on my financing agreement.",
+        acceptanceCriteria: [
+            "Device Care/AppleCare prominently prompted on all 36+ month financing terms",
+            "Clear accept/decline prompt for Device Protection before proceeding",
+            "Billing logic defined: Device Care fee billed to Koodo service OR financed via GLOW",
+            "Device protection offer available across all channels",
+            "CPO device protection rules defined"
+        ],
+        techReqs: ["Product Catalog", "Web Checkout", "Billing System", "GLOW API (if protection financed)"],
+        dependencies: ["Billing logic decision: Koodo bill vs. GLOW bill for Device Care", "Device Care plan selection: BYOD or Complete?"],
+        openQuestions: ["What device care plan will be offered for 3PF customers — BYOD or Complete?", "Most tax-efficient/system-efficient place to put the Device Care recurring charge?", "AppleCare vs. Koodo Device Care — which applies?"],
+        jiraType: "Capability"
+    },
+
+    // ─── INITIATIVE 1.3 — POST-PURCHASE & OPERATIONS ─────────────────────────
+    {
+        id: "HWS-CAP-013",
+        initiative: "1.3",
+        initiativeLabel: "Post-Purchase & Operations",
+        title: "Return, Refund & Financing Cancellation Handling",
+        category: "Post-Purchase",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL"],
+        desc: "Enable Koodo to initiate cancellation of the GLOW financing term when a customer requests a return or refund, following the 15-day cancellation rule (30 days for PWD), and ensure accurate refund processing with Revenue Assurance capture.",
+        userStory: "As a product owner, I want Koodo to automatically initiate a GLOW financing cancellation when a customer returns a device within the return window, so the financing term is terminated and the refund is processed correctly.",
+        acceptanceCriteria: [
+            "Koodo initiates GLOW financing cancellation on return request",
+            "15-day cancellation rule enforced (30-day for PWD)",
+            "GLOW notified with device details for refund calculation",
+            "Financing term terminated upon successful return confirmation",
+            "Return inventory updated in store system",
+            "Revenue Assurance: return events captured accurately in RA system (RA-2)"
+        ],
+        techReqs: ["GLOW API (cancellation endpoint)", "Koodo MSS", "Return Management System", "Revenue Assurance (SRPDS SERV)"],
+        dependencies: ["GLOW cancellation API specs", "Return flow integration", "RA system updates"],
+        openQuestions: ["GLOW's SLA for processing cancellations?", "Partial return scenarios — how handled?", "PWD 30-day rule — system enforcement mechanism?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-014",
+        initiative: "1.3",
+        initiativeLabel: "Post-Purchase & Operations",
+        title: "Device Exchange & DOA (Dead on Arrival) Management",
+        category: "Post-Purchase",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL"],
+        desc: "Enable sales reps to process device exchanges and DOA swaps for 3PF transactions, sending new device details (brand, model, IMEI, cost) to GLOW so financing terms are recalculated for the replacement device.",
+        userStory: "As a sales rep, I want to process a device exchange or DOA swap for a GLOW-financed device, with the new device details automatically sent to GLOW so the financing amount is recalculated for the replacement device.",
+        acceptanceCriteria: [
+            "Exchange: returned device received back into store return inventory",
+            "New device details sent to GLOW: brand, model, description, IMEI, device cost",
+            "GLOW recalculates financing terms for new device",
+            "DOA swap: new device issued and GLOW notified with new device details",
+            "Revenue Assurance: exchange events captured accurately (RA-2)"
+        ],
+        techReqs: ["GLOW API (exchange/DOA notification)", "Koodo MSS", "Inventory Management System", "Revenue Assurance"],
+        dependencies: ["GLOW exchange/DOA API specs", "Inventory system integration", "RA system updates"],
+        openQuestions: ["Exchange window definition — how many days?", "DOA definition and process alignment with GLOW?", "Who bears cost if new device is more expensive?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-015",
+        initiative: "1.3",
+        initiativeLabel: "Post-Purchase & Operations",
+        title: "Inventory Management & Device Tracking",
+        category: "System Integration",
+        priority: "P0",
+        brands: ["Koodo", "TELUS"],
+        channels: ["Dealer", "Retailer", "TRL"],
+        desc: "Ensure device inventory is decremented after order submission and accurately tracked across the store, including for 3PF transactions where the device is sold and SIM activated regardless of GLOW offer setup.",
+        userStory: "As a sales rep, I want the device inventory to automatically decrement after order submission so store inventory is always accurate, regardless of whether the customer chose Tab or 3PF financing.",
+        acceptanceCriteria: [
+            "Inventory decrements on order submission",
+            "3PF transactions treated as sold — device removed from inventory",
+            "SIM activation proceeds independently of GLOW offer setup completion",
+            "Inventory visible in store dashboard in real-time or near-real-time",
+            "IMEI tracked and associated with financing transaction record"
+        ],
+        techReqs: ["Inventory Management System", "Koodo MSS", "GLOW API (IMEI transmission)", "Store Dashboard"],
+        dependencies: ["Inventory system integration", "IMEI data flow to GLOW"],
+        openQuestions: ["Real-time vs. batch inventory updates?", "Multi-store inventory visibility scope?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-016",
+        initiative: "1.3",
+        initiativeLabel: "Post-Purchase & Operations",
+        title: "Channel Dashboard — Financing Visibility & Port-Out Notification",
+        category: "Reporting & Ops",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL"],
+        desc: "Display the GLOW device financing balance and monthly payment status on the customer's channel dashboard so sales reps have visibility into financing status when a customer inquires in store. Send port-out notifications to GLOW when applicable.",
+        userStory: "As a product owner, I want the GLOW financing balance and monthly payment displayed on the customer's channel dashboard so sales reps can answer customer inquiries about their financing status without contacting GLOW directly.",
+        acceptanceCriteria: [
+            "GLOW financing balance displayed on customer channel dashboard",
+            "Monthly GLOW payment amount shown",
+            "External financing indicator visible (e.g., 'Device financed externally via GLOW')",
+            "Dashboard data updated in real-time or near-real-time",
+            "Port-out notification sent to GLOW if customer ports out within the two-year service contract",
+            "Revenue Assurance: settlement owner identified for GLOW settlements (RA-3)"
+        ],
+        techReqs: ["Channel Dashboard", "GLOW API (balance/payment data feed)", "Koodo MSS", "Port-Out System"],
+        dependencies: ["GLOW data feed API specs", "Dashboard UI updates", "Port-out system integration"],
+        openQuestions: ["GLOW data refresh frequency for dashboard?", "Port-out notification SLA with GLOW?", "If customer had upfront device discount, how does Koodo recover if they port out?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-017",
+        initiative: "1.3",
+        initiativeLabel: "Post-Purchase & Operations",
+        title: "Sales Rep Compensation & Reporting for 3PF Transactions",
+        category: "Reporting & Ops",
+        priority: "P0",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL"],
+        desc: "Ensure sales rep compensation data is correctly passed for 3PF transactions, including the external financing indicator, and that compensation clawback is enforced if the customer ports out before contract end.",
+        userStory: "As a compensation team member, I want 3PF transactions to pass the same data points to FLP as standard Koodo mobility transactions, with an external financing indicator, so I can process compensation correctly and apply clawbacks when needed.",
+        acceptanceCriteria: [
+            "All standard Koodo mobility data points passed to FLP for 3PF transactions",
+            "External device financing indicator included in compensation report",
+            "Compensation clawback triggered on port-out before contract end (BAU clawback process)",
+            "Reporting distinguishes Tab vs. 3PF transactions",
+            "Revenue Assurance: 3PF transaction ID with unique identifier in SRPDS SERV database (RA-1)",
+            "IFRS15 reporting: 2 POBs (service and device) captured per contract"
+        ],
+        techReqs: ["FLP Compensation System", "Koodo MSS", "Revenue Assurance (SRPDS SERV)", "Reporting DB"],
+        dependencies: ["FLP system updates", "RA system updates (RA-1, RA-2, RA-3)", "Unique transaction identifier design", "Finance/IFRS team sign-off"],
+        openQuestions: ["Will sales rep be compensated differently for 3PF vs. Tab? (TBD)", "Clawback calculation when GLOW financing involved?", "RA-4: Cost-benefit analysis for GLOW partnership — who owns this?"],
+        jiraType: "Capability"
+    },
+    {
+        id: "HWS-CAP-018",
+        initiative: "1.3",
+        initiativeLabel: "Post-Purchase & Operations",
+        title: "Channel Fraud Prevention & Service Contract Lock",
+        category: "Reporting & Ops",
+        priority: "P1",
+        brands: ["Koodo"],
+        channels: ["Dealer", "Retailer", "TRL", "Web"],
+        desc: "Ensure customers who select 3PF financing are locked into Koodo service for the contract period, preventing immediate carrier switching after obtaining a GLOW-financed device, and monitor for fraudulent patterns.",
+        userStory: "As a channel fraud team member, I want customers who select 3PF financing to be locked into Koodo service for the contract term so they cannot immediately port out after receiving a GLOW-financed device.",
+        acceptanceCriteria: [
+            "Service lock applied for contract duration on 3PF transactions",
+            "Port-out notification sent to GLOW within contract period",
+            "Upfront device discount eligibility reviewed for 3PF customers",
+            "Fraud indicators monitored for 3PF transaction patterns",
+            "GLOW notified on all port-out events within financing term"
+        ],
+        techReqs: ["Koodo MSS", "Port-Out System", "GLOW API (port-out notification)", "Fraud Monitoring System"],
+        dependencies: ["Port-out notification API to GLOW", "Contract lock mechanism in MSS"],
+        openQuestions: ["If customer received upfront device discount, how does Koodo recover? Should 3PF customers be ineligible for upfront discounts?", "Extended warranty for 3PF customers: BYOD or Complete plan?"],
+        jiraType: "Capability"
+    }
+];
+
+const initiatives = {
+    "1.0": {
+        label: "Initiative 1.0 — Hardware Store Foundation",
+        icon: "🏗️",
+        desc: "Build the foundational hardware store enabling customers to browse, discover, and purchase mobility devices with a service plan. This is the prerequisite for all subsequent initiatives.",
+        color: "#4B286D"
+    },
+    "1.1": {
+        label: "Initiative 1.1 — Logistics",
+        icon: "📦",
+        desc: "Migrate from the legacy FIFA catalog to the new Resource Catalog and integrate the Logistics FMO API to enable scalable device onboarding and fulfillment for mobility hardware.",
+        color: "#0369a1"
+    },
+    "1.2": {
+        label: "Initiative 1.2 — 3rd Party Financing (Thin Slice)",
+        icon: "💳",
+        desc: "Enable 3rd party financing (GLOW) for device + service plan purchases. Initial scope: single channel (web), single province. This is the urgent business priority for 2026.",
+        color: "#00A04B"
+    },
+    "1.3": {
+        label: "Initiative 1.3 — Post-Purchase & Operations",
+        icon: "⚙️",
+        desc: "Support post-purchase operations including returns, exchanges, DOA, inventory management, compensation reporting, fraud prevention, and Revenue Assurance for 3PF transactions.",
+        color: "#c2410c"
+    }
+};
+
+let expandedCards = new Set();
+let collapsedInitiatives = new Set();
+
+function getInitClass(initiative) {
+    const map = { "1.0": "", "1.1": "init-1-1", "1.2": "init-1-2", "1.3": "init-1-3" };
+    return map[initiative] || "";
+}
+
+function renderAll() {
+    const main = document.getElementById('mainContent');
+    main.innerHTML = '';
+
+    const phase = document.getElementById('filterPhase').value;
+    const priority = document.getElementById('filterPriority').value;
+    const brand = document.getElementById('filterBrand').value;
+    const category = document.getElementById('filterCategory').value;
+    const search = document.getElementById('searchBox').value.toLowerCase();
+
+    const initiativeGroups = {};
+    let visibleCount = 0;
+
+    capabilities.forEach(cap => {
+        const matchPhase = phase === 'all' || cap.initiative === phase;
+        const matchPriority = priority === 'all' || cap.priority === priority;
+        const matchBrand = brand === 'all' || cap.brands.includes(brand);
+        const matchCategory = category === 'all' || cap.category === category;
+        const matchSearch = !search ||
+            cap.title.toLowerCase().includes(search) ||
+            cap.desc.toLowerCase().includes(search) ||
+            cap.id.toLowerCase().includes(search) ||
+            cap.category.toLowerCase().includes(search) ||
+            cap.userStory.toLowerCase().includes(search);
+
+        const visible = matchPhase && matchPriority && matchBrand && matchCategory && matchSearch;
+        if (visible) {
+            if (!initiativeGroups[cap.initiative]) initiativeGroups[cap.initiative] = [];
+            initiativeGroups[cap.initiative].push(cap);
+            visibleCount++;
+        }
+    });
+
+    document.getElementById('statVisible').textContent = visibleCount;
+    document.getElementById('statTotal').textContent = capabilities.length;
+
+    const p0 = capabilities.filter(c => c.priority === 'P0').length;
+    const p1 = capabilities.filter(c => c.priority === 'P1').length;
+    const p2 = capabilities.filter(c => c.priority === 'P2').length;
+    document.getElementById('statP0').textContent = p0;
+    document.getElementById('statP1').textContent = p1;
+    document.getElementById('statP2').textContent = p2;
+
+    if (visibleCount === 0) {
+        main.innerHTML = '<div class="no-results">🔍 No capabilities match your filters. Try adjusting your search.</div>';
+        return;
+    }
+
+    Object.keys(initiativeGroups).sort().forEach(initKey => {
+        const init = initiatives[initKey];
+        const caps = initiativeGroups[initKey];
+        const isCollapsed = collapsedInitiatives.has(initKey);
+
+        const section = document.createElement('div');
+        section.className = 'initiative';
+        section.dataset.initiative = initKey;
+
+        section.innerHTML = `
+            <div class="initiative-header" data-init="${initKey}" onclick="toggleInitiative('${initKey}')">
+                <span class="initiative-icon">${init.icon}</span>
+                <div>
+                    <div class="initiative-title">${init.label}</div>
+                    <div class="initiative-desc">${init.desc}</div>
+                </div>
+                <div class="initiative-meta">
+                    <span class="badge badge-phase">${caps.length} Capabilities</span>
+                    <span class="toggle-icon ${isCollapsed ? '' : 'open'}">▼</span>
+                </div>
+            </div>
+            <div class="caps-grid" id="grid-${initKey}" style="${isCollapsed ? 'display:none' : ''}">
+                ${caps.map(cap => renderCard(cap)).join('')}
+            </div>
+        `;
+        main.appendChild(section);
+    });
+}
+
+function renderCard(cap) {
+    const isExpanded = expandedCards.has(cap.id);
+    const priorityClass = cap.priority.toLowerCase();
+    const initClass = getInitClass(cap.initiative);
+    const brandTags = cap.brands.map(b => `<span class="tag tag-${b.toLowerCase()}">${b}</span>`).join('');
+    const channelTags = cap.channels.slice(0, 3).map(c => `<span class="tag tag-channel">${c}</span>`).join('');
+    const systemTags = cap.techReqs.slice(0, 2).map(s => `<span class="tag tag-system">${s.split('(')[0].trim()}</span>`).join('');
+    const priorityLabel = { P0: 'Critical', P1: 'High', P2: 'Medium', P3: 'Low' }[cap.priority] || '';
+
+    return `
+        <div class="cap-card" id="card-${cap.id}">
+            <div class="cap-header">
+                <span class="cap-id ${initClass}">${cap.id}</span>
+                <div class="cap-title-block">
+                    <div class="cap-title">${cap.title}</div>
+                    <div class="cap-category">${cap.category}</div>
+                </div>
+                <div class="priority-dot ${priorityClass}"></div>
+            </div>
+            <div class="cap-body">
+                <div class="cap-desc">${cap.desc}</div>
+                <div class="user-story">"${cap.userStory}"</div>
+                <div class="cap-tags">
+                    ${brandTags}
+                    ${channelTags}
+                    ${systemTags}
+                </div>
+            </div>
+            <div class="cap-footer">
+                <span class="priority-badge priority-${priorityClass}">${cap.priority} — ${priorityLabel}</span>
+                <span class="phase-badge">Initiative ${cap.initiative}</span>
+                <button class="expand-btn" onclick="toggleExpand('${cap.id}')">${isExpanded ? '▲ Less' : '▼ Details'}</button>
+            </div>
+            <div class="cap-details ${isExpanded ? 'open' : ''}" id="details-${cap.id}">
+                <div class="details-section">
+                    <div class="details-label">✅ Acceptance Criteria</div>
+                    <ul class="details-list">
+                        ${cap.acceptanceCriteria.map(ac => `<li>${ac}</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="details-section">
+                    <div class="details-label">🔧 Technical Requirements</div>
+                    <ul class="details-list">
+                        ${cap.techReqs.map(t => `<li>${t}</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="details-section">
+                    <div class="details-label">🔗 Dependencies</div>
+                    <ul class="details-list">
+                        ${cap.dependencies.map(d => `<li>${d}</li>`).join('')}
+                    </ul>
+                </div>
+                <div class="details-section">
+                    <div class="details-label">❓ Open Questions</div>
+                    <ul class="details-list">
+                        ${cap.openQuestions.map(q => `<li>${q}</li>`).join('')}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function toggleExpand(id) {
+    if (expandedCards.has(id)) expandedCards.delete(id);
+    else expandedCards.add(id);
+    renderAll();
+}
+
+function toggleInitiative(key) {
+    if (collapsedInitiatives.has(key)) collapsedInitiatives.delete(key);
+    else collapsedInitiatives.add(key);
+    renderAll();
+}
+
+function applyFilters() { renderAll(); }
+
+function exportMarkdown() {
+    let md = `# Hardware Store + 3rd Party Financing — Capabilities Document\n\n`;
+    md += `**Program:** Janus / Green Convergence | **Brands:** Koodo & TELUS | **Status:** Draft — Pending Assessment\n\n`;
+    md += `---\n\n`;
+    md += `## Summary\n\n`;
+    md += `| Initiative | Description | # Capabilities |\n`;
+    md += `|---|---|---|\n`;
+    Object.keys(initiatives).sort().forEach(k => {
+        const count = capabilities.filter(c => c.initiative === k).length;
+        md += `| ${initiatives[k].icon} ${initiatives[k].label} | ${initiatives[k].desc.substring(0, 80)}... | ${count} |\n`;
+    });
+    md += `\n---\n\n`;
+
+    Object.keys(initiatives).sort().forEach(initKey => {
+        const init = initiatives[initKey];
+        const caps = capabilities.filter(c => c.initiative === initKey);
+        md += `## ${init.icon} ${init.label}\n\n`;
+        md += `> ${init.desc}\n\n`;
+
+        caps.forEach(cap => {
+            md += `### ${cap.id} — ${cap.title}\n\n`;
+            md += `| Field | Value |\n|---|---|\n`;
+            md += `| **Category** | ${cap.category} |\n`;
+            md += `| **Priority** | ${cap.priority} |\n`;
+            md += `| **Initiative** | ${cap.initiative} |\n`;
+            md += `| **Brands** | ${cap.brands.join(', ')} |\n`;
+            md += `| **Channels** | ${cap.channels.join(', ')} |\n\n`;
+            md += `**Description:** ${cap.desc}\n\n`;
+            md += `**User Story:**\n> ${cap.userStory}\n\n`;
+            md += `**Acceptance Criteria:**\n`;
+            cap.acceptanceCriteria.forEach(ac => { md += `- [ ] ${ac}\n`; });
+            md += `\n**Technical Requirements:** ${cap.techReqs.join(', ')}\n\n`;
+            md += `**Dependencies:**\n`;
+            cap.dependencies.forEach(d => { md += `- ${d}\n`; });
+            md += `\n**Open Questions:**\n`;
+            cap.openQuestions.forEach(q => { md += `- ❓ ${q}\n`; });
+            md += `\n---\n\n`;
+        });
+    });
+
+    const blob = new Blob([md], { type: 'text/markdown' });
+    window.fs.downloadFile(blob, 'HWS-3PF-Capabilities.md');
+}
+
+renderAll();
+</script>
+</body>
+</html>
